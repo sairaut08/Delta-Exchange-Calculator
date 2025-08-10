@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Delta Exchange Calculator</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, sans-serif;
+        margin: 5px;
+        background: #f8fafc;
+        color: #333;
+      }
+
+      h2 {
+        text-align: center;
+        margin-bottom: 5px;
+        color: #1e293b;
+      }
+
+      label {
+        margin-top: 12px;
+        display: block;
+        font-weight: 600;
+        color: #0f172a;
+      }
+
+      input,
+      select {
+        padding: 8px 10px;
+        margin-top: 5px;
+        width: 100%;
+        max-width: 250px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: white;
+        font-size: 14px;
+        transition: border-color 0.2s;
+      }
+
+      input:focus,
+      select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+      }
+
+      button {
+        margin-top: 15px;
+        padding: 10px 20px;
+        font-size: 15px;
+        background: #3b82f6;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      button:hover {
+        background: #2563eb;
+      }
+
+      small {
+        display: block;
+        margin-top: 5px;
+        color: #64748b;
+        font-style: italic;
+        font-size: 13px;
+      }
+
+      table {
+        margin-top: 20px;
+        border-collapse: collapse;
+        width: 100%;
+        max-width: 750px;
+        margin-left: auto;
+        margin-right: auto;
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      th,
+      td {
+        border: 1px solid #e2e8f0;
+        padding: 12px;
+        text-align: center;
+        font-size: 15px;
+      }
+
+      th {
+        background: #f1f5f9;
+        font-weight: 700;
+        color: #1e293b;
+      }
+
+      tr:nth-child(even) td {
+        background: #f9fafb;
+      }
+
+      #formContainer {
+        max-width: 550px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Delta Exchange Calculator</h2>
+
+    <div id="formContainer">
+      <label>
+        Trade Type:
+        <select id="tradeType">
+          <option value="buy" selected>Buy (Long)</option>
+          <option value="sell">Sell (Short)</option>
+        </select>
+      </label>
+      <label>
+        Entry Price (USD):
+        <input
+          type="number"
+          id="entryPrice"
+          value="116973"
+          oninput="updateExitAndStopLoss()"
+        />
+      </label>
+
+      <label>
+        Exit Price (USD):
+        <input type="number" id="exitPrice" />
+      </label>
+      <small
+        >💡 By default, Exit Price = Entry Price + 1000. You can change it
+        manually if needed.</small
+      >
+
+      <label>
+        Stop Loss (USD):
+        <input type="number" id="stopLoss" />
+      </label>
+      <small
+        >💡 Risk/Reward is 1:3 by default. Stop Loss is calculated accordingly
+        but you can change it.</small
+      >
+
+      <label>
+        Lot Size:
+        <select id="lotSize">
+          <option value="1">1</option>
+          <option value="10">10</option>
+          <option value="100" selected>100</option>
+        </select>
+      </label>
+
+      <label>
+        Leverage:
+        <select id="leverage">
+          <option value="1">1×</option>
+          <option value="10">10×</option>
+          <option value="25" selected>25×</option>
+          <option value="50">50×</option>
+        </select>
+      </label>
+
+      <label>
+        Fee Type:
+        <select id="feeType">
+          <option value="maker" selected>Maker (0.02%)</option>
+          <option value="taker">Taker (0.05%)</option>
+        </select>
+      </label>
+
+      <button onclick="calculate()">Calculate</button>
+    </div>
+
+    <table id="resultTable" style="display: none">
+      <thead>
+        <tr>
+          <th>Money Required</th>
+          <th>Brokerage (incl. GST)</th>
+          <th>Profit (incl. Brokerage)</th>
+          <th>Loss if Stop Loss Hits (incl. Brokerage)</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+
+    <script>
+      const usdToInr = 85; // Conversion rate
+
+      function updateExitAndStopLoss() {
+        const entry =
+          parseFloat(document.getElementById("entryPrice").value) || 0;
+        const riskReward = 3; // 1:3 RR
+
+        // Detect if it's a Buy or Sell scenario
+        // You can add a dropdown or checkbox for trade type
+        const tradeType = document.getElementById("tradeType")?.value || "buy"; // "buy" or "sell"
+
+        let exitPrice, stopLossPrice;
+
+        if (tradeType === "buy") {
+          exitPrice = entry + 1000; // Target above entry
+          stopLossPrice = entry - 1000 / riskReward; // SL below entry
+        } else {
+          exitPrice = entry - 1000; // Target below entry
+          stopLossPrice = entry + 1000 / riskReward; // SL above entry
+        }
+
+        // Update inputs
+        document.getElementById("exitPrice").value = exitPrice.toFixed(2);
+        document.getElementById("stopLoss").value = stopLossPrice.toFixed(2);
+      }
+
+      function calculate() {
+        const tradeType = document.getElementById("tradeType").value;
+        const entryPrice = parseFloat(
+          document.getElementById("entryPrice").value
+        );
+        const exitPrice = parseFloat(
+          document.getElementById("exitPrice").value
+        );
+        const stopLoss = parseFloat(document.getElementById("stopLoss").value);
+        const lotSizeCount = parseInt(document.getElementById("lotSize").value);
+        const leverage = parseFloat(document.getElementById("leverage").value);
+        const feeType = document.getElementById("feeType").value;
+
+        const lotBTC = 0.001;
+        const totalBTC = lotBTC * lotSizeCount;
+
+        const feePercent = feeType === "maker" ? 0.0002 : 0.0005;
+        const gstPercent = 0.18;
+
+        const positionValue = totalBTC * entryPrice;
+        const marginRequired = positionValue / leverage;
+
+        const feePerSide = positionValue * feePercent;
+        const roundTripFee = feePerSide * 2;
+        const totalFeeInclGST = roundTripFee * (1 + gstPercent);
+
+        let priceDiffProfit, priceDiffLoss;
+
+        if (tradeType === "buy") {
+          // Long
+          priceDiffProfit = exitPrice - entryPrice;
+          priceDiffLoss = entryPrice - stopLoss;
+        } else {
+          // Short
+          priceDiffProfit = entryPrice - exitPrice;
+          priceDiffLoss = stopLoss - entryPrice;
+        }
+
+        const grossProfit = priceDiffProfit * totalBTC;
+        const netProfit = grossProfit - totalFeeInclGST;
+
+        const grossLoss = priceDiffLoss * totalBTC;
+        const netLoss = grossLoss + totalFeeInclGST;
+
+        function formatUsdInr(value) {
+          return `$${value.toFixed(2)} (₹${(value * usdToInr).toFixed(2)})`;
+        }
+
+        document.getElementById("resultTable").style.display = "table";
+        document.getElementById("resultBody").innerHTML = `
+    <tr>
+      <td>${formatUsdInr(marginRequired)}</td>
+      <td>${formatUsdInr(totalFeeInclGST)}</td>
+      <td style="color: green">${formatUsdInr(netProfit)}</td>
+      <td style="color: red">${formatUsdInr(netLoss)}</td>
+    </tr>
+  `;
+      }
+
+      updateExitAndStopLoss();
+    </script>
+  </body>
+</html>
